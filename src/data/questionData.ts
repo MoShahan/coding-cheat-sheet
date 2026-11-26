@@ -2544,6 +2544,144 @@ export const categoryData: Category[] = [
           },
         ],
       },
+      {
+        id: 'net-threats',
+        title: 'Common threats & fixes',
+        questions: [
+          {
+            id: 'nt-31',
+            question:
+              'Auth & sessions: what problems show up, and how do you harden them?',
+            answer: [
+              'Private APIs without auth let anyone call them. Require a verified session or token on every private route - not only on the login page.',
+              'Stolen sessions/tokens: keep access tokens short-lived, rotate refresh tokens, and revoke on logout (and password change). Prefer HttpOnly + Secure cookies when you can.',
+              'Weak passwords and credential stuffing: enforce a strong policy, hash with bcrypt/argon2, and rate-limit login (and lock or delay after failures).',
+              'Never return password hashes (or the password) in API responses. Trust only server-verified identity - ignore a client-supplied `userId` that claims “who I am.”',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'nt-32',
+            question:
+              'Authorization / IDOR: what goes wrong after login, and how do you stop it?',
+            answer: [
+              'IDOR (Insecure Direct Object Reference): the user is logged in, then changes `/orders/12` to `/orders/13` and reads someone else’s data. Auth ≠ authorization.',
+              'On every read and write, check ownership or permission against the verified identity: “is this order owned by this user / role?” Reject with 403 (or 404 if you hide existence).',
+              'Privilege escalation: a body field like `role: "admin"` or editable `isAdmin`. Roles come from the DB/token claims you control; allowlist which fields may be updated.',
+              'UI “guards” (hide the button, client route check) are UX only. The API must enforce the same rules - curl ignores your React router.',
+            ],
+            difficulty: 'hard',
+          },
+          {
+            id: 'nt-33',
+            question:
+              'XSS and injection: what problems arise, and what is the fix?',
+            answer: [
+              'Stored/reflected XSS: user input with `<script>` (or event handlers) runs in another user’s browser. Sanitize/validate input, escape output, avoid raw HTML sinks, and set a strict CSP.',
+              'SQL/NoSQL injection: string-built queries let attackers change the query. Use parameterized queries / ORMs and typed validation - never concatenate user text into SQL or `$where`.',
+              'Command and path injection: never pass user input into a shell, or as a filesystem path that can escape with `../`. Prefer fixed binaries and server-chosen paths.',
+              'Header/log injection: sanitize values you put in logs, redirects, or response headers so newlines cannot smuggle extra headers or poison log viewers.',
+            ],
+            difficulty: 'hard',
+          },
+          {
+            id: 'nt-34',
+            question:
+              'Sensitive data exposure: what leaks, and how do you prevent it?',
+            answer: [
+              'Secrets in the Network tab or JS bundle (API keys, DB URLs) are stolen in minutes. Keep secrets server-side; ship only public keys if you must.',
+              'Return DTOs / allowlisted fields - never dump the ORM model. Strip passwords, tokens, internal ids, and debug flags from responses.',
+              'Stack traces and verbose errors to clients leak paths and library versions. In production return a generic message; log the detail server-side.',
+              'PII oversharing and secrets in git: return only what the screen needs, put `.env` in `.gitignore`, commit `.env.example`, and rotate anything that ever leaked.',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'nt-35',
+            question:
+              'File uploads: what can go wrong, and how do you harden them?',
+            answer: [
+              'Malicious uploads: fake extension, polyglot files, huge payloads. Sniff content type, allowlist extensions, and cap size (and count) before you store anything.',
+              'Path traversal: a filename like `../../etc/passwd` writes outside your folder. Generate server-side names and keep a locked storage root - never trust `originalname` as a path.',
+              'Hosting executables or malware publicly turns your CDN into an attacker’s host. Store outside the app tree or on object storage; set correct Content-Type and Content-Disposition.',
+              'Interview: “validate type and size, rename on the server, serve from a safe bucket - never `save(req.file.originalname)` into a public folder.”',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'nt-36',
+            question:
+              'Abuse and availability: how do APIs get overloaded, and what limits help?',
+            answer: [
+              'API flooding and DB overload: bots hammer endpoints until the DB or CPU dies. Rate-limit by IP and by user, paginate lists, and cap request body size.',
+              'Brute force and spam writes (login, signup, comments): add per-IP and per-user limiters, and consider CAPTCHA or backoff after failures.',
+              'Expensive unbounded queries (`LIMIT` missing, huge date ranges, deep joins): enforce max page size, timeouts, and indexes on filter columns.',
+              'DoS via huge payloads or uploads: set body and upload limits at the reverse proxy and in the app. Return 413 early - do not parse a 2GB JSON body.',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'nt-37',
+            question:
+              'Browser / HTTP threats beyond XSS: CSRF, CORS misuse, clickjacking, MITM?',
+            answer: [
+              'CSRF with cookie sessions: a foreign page triggers a state-changing request; the browser attaches cookies. Mitigate with SameSite cookies and CSRF tokens. Bearer headers are not auto-sent by foreign forms.',
+              'CORS misuse: `Access-Control-Allow-Origin: *` plus credentials is either invalid or dangerously open. Allowlist trusted origins. Remember CORS does not stop curl - it is not auth.',
+              'Clickjacking: your UI is framed and the user clicks a hidden control. Use frame protections (`X-Frame-Options` / CSP `frame-ancestors`).',
+              'Mixed content and MITM: HTTP pages or assets can be swapped. Force HTTPS everywhere (HSTS when ready). Interview: name SameSite + CSRF for cookies, allowlist CORS, HTTPS always.',
+            ],
+            difficulty: 'hard',
+          },
+          {
+            id: 'nt-38',
+            question:
+              'Business-logic security bugs: replay, mass assignment, enumeration?',
+            answer: [
+              'Replay / race abuse: the same “pay once” or “redeem coupon” request is sent twice. Use idempotency keys and server-side state checks (“already paid?”) before mutating.',
+              'Mass assignment: the client sends extra fields (`role`, `balance`, `verified`) and the ORM updates them. Allowlist fields on create/update; never bind the whole body to the model.',
+              'Account enumeration: “email not found” vs “wrong password” tells attackers which accounts exist. Use generic auth errors (“invalid credentials”) and similar timing.',
+              'Insecure direct actions (cancel order, transfer funds, delete user): authorize every sensitive action the same way you authorize reads - identity + permission every time.',
+            ],
+            difficulty: 'hard',
+          },
+          {
+            id: 'nt-39',
+            question:
+              'Realtime / WebSocket security: what must you enforce on sockets?',
+            answer: [
+              'Unauthenticated sockets: anyone who connects joins private rooms. Authenticate before subscribe/join - same bar as a private HTTP route.',
+              'Spoofed event identity: a client sends `{ userId: "admin", type: "message" }`. Take identity only from server-verified auth on the connection, never from the event payload.',
+              'Event flooding: spam join/leave/chat events to burn CPU and fan-out. Rate-limit realtime events per connection and per user.',
+              'Interview: “auth on connect, authorize each room, identity from the session, rate-limit frames - sockets are an API surface.”',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'nt-40',
+            question:
+              'Ops and supply chain: what security work sits outside your route handlers?',
+            answer: [
+              'Vulnerable dependencies: run audits (`npm audit`, Dependabot, Snyk) and patch regularly. A safe handler still ships if lodash/express is critical.',
+              'Open admin or DB ports on the public internet: put Postgres/Redis/admin behind a private network or VPN, and require strong access control.',
+              'Insecure defaults and debug in production: disable debug panels, verbose error pages, and default passwords. Harden config before go-live.',
+              'Poor auditability: log security events (login fail, permission deny, admin actions). Never log passwords, tokens, or full card numbers.',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'nt-41',
+            question:
+              'What security should you keep in mind for different project types?',
+            answer: [
+              'SPA + separate API with Bearer tokens: protect against XSS (tokens in memory or HttpOnly via BFF), CORS allowlist, and authorize every API call. CSRF is less of an issue if cookies are not used for auth.',
+              'Cookie/session web app (SSR or same-site): HttpOnly + Secure + SameSite, CSRF tokens on mutating routes, and never trust the browser alone for roles.',
+              'Public APIs / webhooks / mobile: API keys or OAuth with short access tokens, rate limits, request signing or idempotency for money moves, and no secrets in the mobile binary.',
+              'Admin dashboards, file-upload products, and realtime apps: extra authz on every admin action, upload hardening, and socket auth before room join. Interview: “threat model follows the surface - cookies, tokens, uploads, or sockets.”',
+            ],
+            difficulty: 'hard',
+          },
+        ],
+      },
     ],
   },
   {
@@ -2807,6 +2945,54 @@ export const categoryData: Category[] = [
               'Injection: parameterized queries / ORM, never string-built SQL or `$where`. Cookie sessions need CSRF (SameSite + token). XSS: do not reflect unsanitized HTML. Uploads: type, size, and store outside the URL tree.',
             ],
             difficulty: 'medium',
+          },
+          {
+            id: 'be-17',
+            question:
+              'How do you stop IDOR and privilege escalation on a typical CRUD API?',
+            answer: [
+              'After you know who the caller is, load the resource and check they may touch it: owner id matches, or role/permission allows it. Skipping that check is classic IDOR (`GET /invoices/99` as someone else).',
+              'Do not take “who am I” from the body or query. Use the session/JWT `sub`. Prefer `WHERE id = ? AND user_id = ?` (or an equivalent policy) so a wrong id simply looks missing.',
+              'Privilege escalation: strip or ignore client fields like `role`, `isAdmin`, `balance` unless an admin path explicitly allows them. Allowlist updatable columns on PATCH.',
+              'Interview: “authenticate, then authorize on every read and write - UI hiding the link does not count.”',
+            ],
+            difficulty: 'hard',
+          },
+          {
+            id: 'be-18',
+            question:
+              'How do you harden request validation against mass assignment and injection?',
+            answer: [
+              'Parse then validate with a schema (Zod, Joi, class-validator, Pydantic). Reject unknown keys so `{ "role": "admin" }` cannot ride along with a profile update.',
+              'Mass assignment is the ORM binding the whole body to a row. Fix it with strong params / an allowlist of fields for create and update.',
+              'Injection: always use bound parameters or the query builder. Never `query("… " + req.query.search)`. For NoSQL, avoid operators built from raw objects (`$gt`, `$where`) unless you scrub them.',
+              'Also validate params and query strings, cap string lengths, and reject oversized bodies early (413) so validation itself cannot be DoS’d.',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'be-19',
+            question:
+              'What rate limits and payload caps belong on a production API?',
+            answer: [
+              'Rate-limit login, signup, password reset, and expensive search harder than read-only GETs. Use per-IP and per-user buckets; return 429 with Retry-After.',
+              'Pagination and max page size stop “give me all rows” from melting the DB. Add query timeouts and indexes for the filters you actually expose.',
+              'Body and upload size caps at the reverse proxy and in the app. Huge JSON or multipart requests are a cheap denial-of-service.',
+              'Interview: “auth stops strangers; rate limits and size caps stop floods - both are required.”',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'be-20',
+            question:
+              'What should you never return from an API response or put in logs?',
+            answer: [
+              'Never return password hashes, refresh tokens, full session secrets, or internal service credentials. Map to a public DTO before `res.json`.',
+              'Production clients get a generic 500 message, not a stack trace or SQL error. Log the stack server-side with a request id.',
+              'Logs: no passwords, raw tokens, or full card numbers. Prefer redaction helpers. Security events (failed login, 403 on admin) are worth logging.',
+              'PII: return only fields the client needs for that screen. Oversharing emails, addresses, and IDs makes every XSS or token leak worse.',
+            ],
+            difficulty: 'easy',
           },
         ],
       },
