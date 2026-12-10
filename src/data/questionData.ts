@@ -5473,6 +5473,166 @@ export const categoryData: Category[] = [
     ],
   },
   {
+    id: 'php',
+    type: 'PHP',
+    name: 'PHP',
+    blurb: 'Server-side PHP syntax, arrays, OOP, Composer, and PDO.',
+    topics: [
+      {
+        id: 'php-basics',
+        title: 'PHP basics',
+        questions: [
+          {
+            id: 'ph-1',
+            question: 'What is PHP, and how does it run on a server?',
+            answer: [
+              'A server-side scripting language built for the web. Code sits inside `<?php ... ?>` tags and outputs HTML or JSON to the client.',
+              'Unlike a long-lived Node process, classic PHP runs per request (via PHP-FPM + Nginx/Apache): boot, handle the request, return the response, tear down state.',
+              'That shared-nothing model makes request isolation simple, though modern runtimes (Octane, Swoole, FrankenPHP) also support long-lived workers.',
+              'Powers Laravel, Symfony, WordPress, and many CMS/e-commerce backends.',
+            ],
+            difficulty: 'easy',
+          },
+          {
+            id: 'ph-2',
+            question: 'How do variables, strings, and arrays work in PHP?',
+            answer: [
+              'Variables start with `$` (`$name = "Ada"`). Double-quoted strings interpolate variables (`"Hi $name"`); single-quoted strings are literal. String concatenation uses `.` (`$a . $b`), not `+`.',
+              'PHP arrays are ordered maps: they work as both indexed lists and associative key/value maps.',
+              "```\n$nums = [1, 2, 3];\n$user = ['name' => 'Ada', 'role' => 'admin'];\nforeach ($user as $key => $val) {\n  echo \"$key: $val\\n\";\n}\n```",
+              'Common helpers: `count($arr)`, `array_map(...)`, `array_filter(...)`, `in_array($x, $arr, true)` (pass `true` for strict comparison).',
+            ],
+            difficulty: 'easy',
+          },
+          {
+            id: 'ph-3',
+            question: 'What is == vs ===, and isset() vs empty() vs ?? in PHP?',
+            answer: [
+              '`==` compares after type juggling (`"0" == false` is true). `===` checks value and type - default to `===` and `!==`.',
+              '`isset($x)` is true if the variable/key exists and is not `null`. `empty($x)` is true for `null`, `false`, `0`, `"0"`, `""`, and `[]`.',
+              'Null coalescing `??` returns the left side if it is set and not `null`, otherwise the fallback: `$page = $_GET["page"] ?? 1;` (no undefined-index warning).',
+              'Nullsafe operator `?->` (PHP 8+) avoids null checks in chains: `$country = $user?->address?->country;`.',
+            ],
+            difficulty: 'easy',
+          },
+          {
+            id: 'ph-4',
+            question: 'How do functions, types, and classes work in modern PHP?',
+            answer: [
+              'PHP 8 supports typed parameters, return types, union types (`int|string`), and nullable types (`?string`). Add `declare(strict_types=1);` at the top of a file to stop silent coercion.',
+              "```\nclass User {\n  public function __construct(\n    public string $name,\n    private string $role = 'member',\n  ) {}\n\n  public function isAdmin(): bool {\n    return $this->role === 'admin';\n  }\n}\n```",
+              'Use `->` for instance properties/methods (`$user->isAdmin()`) and `::` for static members and constants (`User::class`, `self::DEFAULT_ROLE`).',
+              'Arrow functions `fn($x) => $x * 2` automatically capture outer variables by value; classic `function ($x) use ($factor)` requires `use (...)`.',
+            ],
+            difficulty: 'easy',
+          },
+          {
+            id: 'ph-5',
+            question: 'How do Composer, namespaces, and PSR-4 autoloading work?',
+            answer: [
+              'Composer is PHP’s package manager (like npm). `composer.json` lists dependencies; `composer.lock` pins exact versions; `composer install` installs into `vendor/`.',
+              'Namespaces (`namespace App\\Services;`) avoid class name collisions. Import classes with `use App\\Models\\User;`.',
+              'PSR-4 maps a namespace prefix to a folder (`"App\\\\": "src/"`) so Composer loads `src/Models/User.php` automatically when you reference `App\\Models\\User`.',
+              'Include `require __DIR__ . "/vendor/autoload.php";` once at your entry point - no manual `require` for every class file.',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'ph-6',
+            question: 'How do you query a database safely in PHP with PDO?',
+            answer: [
+              'PDO (PHP Data Objects) is the standard DB abstraction layer across MySQL, Postgres, and SQLite. Always use prepared statements, never string interpolation.',
+              "```\n$stmt = $pdo->prepare('SELECT id, email FROM users WHERE email = :email');\n$stmt->execute(['email' => $email]);\n$user = $stmt->fetch(PDO::FETCH_ASSOC);\n```",
+              'Binding parameters separates SQL structure from user data, preventing SQL injection.',
+              'Set `PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION` so DB failures throw exceptions instead of failing silently.',
+            ],
+            difficulty: 'medium',
+          },
+        ],
+      },
+    ],
+  },
+  {
+    id: 'laravel',
+    type: 'Laravel',
+    name: 'Laravel',
+    blurb: 'PHP MVC framework: routing, Eloquent ORM, Blade, validation, and DI.',
+    topics: [
+      {
+        id: 'laravel-basics',
+        title: 'Laravel basics',
+        questions: [
+          {
+            id: 'la-1',
+            question: 'What is Laravel, and how is a Laravel project structured?',
+            answer: [
+              'A batteries-included PHP MVC framework: routing, Eloquent ORM, Blade templates, validation, auth, queues, and migrations ship out of the box.',
+              'Key folders: `routes/` (`web.php`, `api.php`), `app/Http/Controllers/`, `app/Models/`, `resources/views/`, and `database/migrations/`.',
+              'The `php artisan` CLI runs common tasks: `php artisan serve`, `php artisan make:model Post -mc`, `php artisan migrate`, `php artisan route:list`.',
+              'Interview: “convention-over-configuration PHP MVC - similar in scope to Rails or Django.”',
+            ],
+            difficulty: 'easy',
+          },
+          {
+            id: 'la-2',
+            question: 'How do routes and controllers work in Laravel?',
+            answer: [
+              'Web routes live in `routes/web.php` (sessions + CSRF); stateless API routes live in `routes/api.php` (prefixed with `/api`).',
+              "```\n// routes/api.php\nRoute::get('/users/{user}', [UserController::class, 'show']);\n\n// app/Http/Controllers/UserController.php\npublic function show(User $user) {\n  return response()->json($user);\n}\n```",
+              'Route model binding: typing `User $user` in the controller automatically fetches the `User` by `{user}` id and returns 404 if missing.',
+              '`Route::apiResource("posts", PostController::class)` registers the standard REST CRUD routes in one line.',
+            ],
+            difficulty: 'easy',
+          },
+          {
+            id: 'la-3',
+            question: 'What is Eloquent ORM, and how do you query and protect models?',
+            answer: [
+              'Eloquent is Laravel’s Active Record ORM: each DB table maps to a Model class (`User` → `users` table).',
+              "```\n$posts = Post::with('author')\n  ->where('published', true)\n  ->latest()\n  ->paginate(20);\n``` `with('author')` eager-loads the relation to avoid N+1 queries.",
+              'Relationships are methods on the model: `hasMany(Post::class)`, `belongsTo(User::class)`, `belongsToMany(Tag::class)`.',
+              'Mass-assignment protection: set `protected $fillable = ["title", "body"];` on the model so `Post::create($data)` only writes allowlisted columns.',
+            ],
+            difficulty: 'easy',
+          },
+          {
+            id: 'la-4',
+            question: 'How does Blade templating syntax work in Laravel?',
+            answer: [
+              'Blade compiles `.blade.php` views into plain cached PHP. `{{ $name }}` escapes HTML automatically (prevents XSS); `{!! $html !!}` outputs raw HTML - use only for trusted content.',
+              "```\n@extends('layouts.app')\n@section('content')\n  @foreach ($posts as $post)\n    <h2>{{ $post->title }}</h2>\n  @endforeach\n@endsection\n```",
+              'Include `@csrf` inside every POST/PUT/DELETE HTML form so Laravel’s CSRF middleware accepts the request (and `@method("PUT")` for form spoofing).',
+              'Reusable UI pieces can also be written as Blade components (`<x-alert type="error" :message="$msg" />`).',
+            ],
+            difficulty: 'easy',
+          },
+          {
+            id: 'la-5',
+            question: 'How do migrations, validation, and middleware work in Laravel?',
+            answer: [
+              'Migrations version-control your schema in PHP (`Schema::create("posts", ...)`). Run `php artisan migrate` to apply and `migrate:rollback` to undo.',
+              "```\n$data = $request->validate([\n  'email' => ['required', 'email', 'unique:users'],\n  'password' => ['required', 'min:8'],\n]);\n``` For larger rules, move them into a `FormRequest` class (`php artisan make:request StorePostRequest`).",
+              'Middleware wraps requests before/after the controller (auth, rate limits, CORS): `Route::middleware(["auth:sanctum"])->group(...)`.',
+              'Validation failures automatically return 422 JSON for API requests or redirect back with errors for web forms.',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'la-6',
+            question: 'What is Laravel’s service container and dependency injection?',
+            answer: [
+              'The service container manages class dependencies and injects them automatically via reflection when you type-hint them in a constructor or controller method.',
+              "```\npublic function __construct(private PaymentGateway $payments) {}\n``` Laravel resolves `PaymentGateway` without you calling `new`.",
+              'Bind interfaces to implementations in a `ServiceProvider` (`$this->app->bind(PaymentGateway::class, StripeGateway::class)`), making it easy to swap or mock in tests.',
+              'Facades (`Cache::get(...)`, `DB::table(...)`) are static-looking proxies to services in the container - convenient, and still testable with `Cache::shouldReceive(...)`.',
+            ],
+            difficulty: 'medium',
+          },
+        ],
+      },
+    ],
+  },
+  {
     id: 'rust',
     type: 'Rust',
     name: 'Rust',

@@ -33,6 +33,8 @@ const ICON_BY_TYPE: Record<string, string> = {
   Django: 'django.png',
   Flask: 'flask.png',
   Rails: 'rails.png',
+  PHP: 'php.png',
+  Laravel: 'laravel.png',
   Rust: 'rust.png',
   Go: 'go.png',
   'C#': 'csharp.png',
