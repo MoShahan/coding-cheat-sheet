@@ -1818,12 +1818,20 @@ export const categoryData: Category[] = [
           },
         ],
       },
+    ],
+  },
+  {
+    id: 'jquery',
+    type: 'jQuery',
+    name: 'jQuery',
+    blurb: 'DOM selectors, chaining, events, and AJAX with $().',
+    topics: [
       {
-        id: 'browser-jquery',
-        title: 'jQuery',
+        id: 'jquery-basics',
+        title: 'Basics & syntax',
         questions: [
           {
-            id: 'br-10',
+            id: 'jq-1',
             question: 'What is jQuery, and when do you still see it today?',
             answer: [
               'A lightweight JS library that wraps the DOM, events, animations, and AJAX behind a short, consistent API (`$`).',
@@ -1834,7 +1842,7 @@ export const categoryData: Category[] = [
             difficulty: 'easy',
           },
           {
-            id: 'br-11',
+            id: 'jq-2',
             question: 'How do jQuery selectors, chaining, and document ready work?',
             answer: [
               'Pass any CSS selector to `$()` (alias for `jQuery()`): `$("#title")`, `$(".card")`, `$("input[name=\'email\']")`. It always returns a jQuery collection, even if 0 elements matched.',
@@ -1845,7 +1853,7 @@ export const categoryData: Category[] = [
             difficulty: 'easy',
           },
           {
-            id: 'br-12',
+            id: 'jq-3',
             question: 'How do you read and update DOM content, attributes, and classes in jQuery?',
             answer: [
               'Getter vs setter is the same method: no arg reads, an arg writes. `.text("Hi")` sets text safely; `.html("<b>Hi</b>")` sets HTML (watch for XSS); `.val()` reads/sets form inputs.',
@@ -1856,7 +1864,7 @@ export const categoryData: Category[] = [
             difficulty: 'easy',
           },
           {
-            id: 'br-13',
+            id: 'jq-4',
             question: 'How do you handle events and event delegation in jQuery?',
             answer: [
               'Attach listeners with `.on()` and remove them with `.off()`. Avoid older `.bind()` / `.live()` / `.delegate()` - `.on()` replaced them.',
@@ -1867,7 +1875,7 @@ export const categoryData: Category[] = [
             difficulty: 'easy',
           },
           {
-            id: 'br-14',
+            id: 'jq-5',
             question: 'How do you make AJAX requests in jQuery, and what replaced it?',
             answer: [
               '`$.ajax()` is the full API; `$.get(url)` and `$.post(url, data)` are shorthands for common requests.',
@@ -1878,7 +1886,7 @@ export const categoryData: Category[] = [
             difficulty: 'medium',
           },
           {
-            id: 'br-15',
+            id: 'jq-6',
             question: 'What is the difference between a jQuery object and a DOM element?',
             answer: [
               '`$("#email")` returns a jQuery wrapper object (array-like), not a raw `HTMLElement`. Calling `$("#email").value` is `undefined` - use `$("#email").val()`.',

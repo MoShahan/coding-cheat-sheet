@@ -15,6 +15,7 @@ const ICON_BY_TYPE: Record<string, string> = {
   Vue: 'vue.png',
   Angular: 'angular.png',
   DOM: 'dom.png',
+  jQuery: 'jquery.png',
   State: 'state.png',
   Perf: 'perf.png',
   Network: 'network.png',
