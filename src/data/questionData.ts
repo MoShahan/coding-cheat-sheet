@@ -1818,6 +1818,78 @@ export const categoryData: Category[] = [
           },
         ],
       },
+      {
+        id: 'browser-jquery',
+        title: 'jQuery',
+        questions: [
+          {
+            id: 'br-10',
+            question: 'What is jQuery, and when do you still see it today?',
+            answer: [
+              'A lightweight JS library that wraps the DOM, events, animations, and AJAX behind a short, consistent API (`$`).',
+              'It became huge because older browsers disagreed on DOM/event APIs (`attachEvent` vs `addEventListener`, XHR quirks). jQuery smoothed those out.',
+              'Modern browsers now have `querySelectorAll`, `classList`, `fetch`, and `addEventListener`, so new SPAs rarely add jQuery.',
+              'You still see it in legacy apps, WordPress, server-rendered templates, and older Bootstrap plugins. Interview: “unified DOM/AJAX wrapper; mostly replaced by native APIs and frameworks.”',
+            ],
+            difficulty: 'easy',
+          },
+          {
+            id: 'br-11',
+            question: 'How do jQuery selectors, chaining, and document ready work?',
+            answer: [
+              'Pass any CSS selector to `$()` (alias for `jQuery()`): `$("#title")`, `$(".card")`, `$("input[name=\'email\']")`. It always returns a jQuery collection, even if 0 elements matched.',
+              'Most setter methods return the same jQuery object, so you can chain calls in one statement.',
+              "```\n$(() => {\n  $(\".btn\")\n    .addClass(\"active\")\n    .text(\"Saved\")\n    .fadeIn(200)\n})\n```",
+              '`$(() => { ... })` is the shorthand for `$(document).ready(...)`: it waits until the DOM is parsed before running (like `DOMContentLoaded`).',
+            ],
+            difficulty: 'easy',
+          },
+          {
+            id: 'br-12',
+            question: 'How do you read and update DOM content, attributes, and classes in jQuery?',
+            answer: [
+              'Getter vs setter is the same method: no arg reads, an arg writes. `.text("Hi")` sets text safely; `.html("<b>Hi</b>")` sets HTML (watch for XSS); `.val()` reads/sets form inputs.',
+              "```\nconst email = $(\"#email\").val()\n$(\"#status\").text(\"Loaded\").toggleClass(\"hidden\")\n$(\"#list\").append(\"<li>Item</li>\")\n```",
+              '`.attr("href")` reads/writes HTML attributes. `.prop("checked", true)` / `.prop("disabled", false)` is for boolean DOM properties - use `.prop()` for checkboxes and form state.',
+              'Classes and styles: `.addClass()`, `.removeClass()`, `.toggleClass()`, `.hasClass()`, and `.css("color", "red")` (or pass an object of styles).',
+            ],
+            difficulty: 'easy',
+          },
+          {
+            id: 'br-13',
+            question: 'How do you handle events and event delegation in jQuery?',
+            answer: [
+              'Attach listeners with `.on()` and remove them with `.off()`. Avoid older `.bind()` / `.live()` / `.delegate()` - `.on()` replaced them.',
+              "```\n$(\"#save\").on(\"click\", (e) => {\n  e.preventDefault()\n  saveForm()\n})\n```",
+              'Event delegation passes a child selector as the second argument so dynamically added elements still work without rebinding:',
+              "```\n$(\"#todo-list\").on(\"click\", \".delete-btn\", function () {\n  $(this).closest(\"li\").remove()\n})\n``` Use `function ()` (not an arrow) if you need `this` to be the matched element.",
+            ],
+            difficulty: 'easy',
+          },
+          {
+            id: 'br-14',
+            question: 'How do you make AJAX requests in jQuery, and what replaced it?',
+            answer: [
+              '`$.ajax()` is the full API; `$.get(url)` and `$.post(url, data)` are shorthands for common requests.',
+              "```\n$.ajax({\n  url: \"/api/users\",\n  method: \"POST\",\n  contentType: \"application/json\",\n  data: JSON.stringify({ name: \"Ada\" }),\n})\n  .done((res) => console.log(res))\n  .fail((xhr) => console.error(xhr.status))\n```",
+              'jQuery returns a jqXHR object with `.done()`, `.fail()`, `.always()` (and it is also thenable, so `await $.get("/api/users")` works in modern jQuery).',
+              'Modern code uses `fetch()` (or Axios) with `async`/`await` so you do not ship jQuery just to call an API.',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'br-15',
+            question: 'What is the difference between a jQuery object and a DOM element?',
+            answer: [
+              '`$("#email")` returns a jQuery wrapper object (array-like), not a raw `HTMLElement`. Calling `$("#email").value` is `undefined` - use `$("#email").val()`.',
+              'Unwrap to a plain DOM node with `[0]` or `.get(0)`: `const el = $("#email")[0]` (then `el.focus()` or `el.value` works).',
+              'Wrap a plain DOM node back into jQuery with `$(el)` - common inside event handlers (`$(this)` or `$(e.target)`).',
+              'Interview: “jQuery methods live on the wrapper; native DOM properties live on the element. Mix them up and you get `is not a function` or `undefined`.”',
+            ],
+            difficulty: 'medium',
+          },
+        ],
+      },
     ],
   },
   {
