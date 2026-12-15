@@ -4187,6 +4187,78 @@ export const categoryData: Category[] = [
           },
         ],
       },
+      {
+        id: 'sql-orm',
+        title: 'ORMs',
+        questions: [
+          {
+            id: 'sql-28',
+            question: 'What is an ORM, and why use one?',
+            answer: [
+              'An Object-Relational Mapper maps tables to objects/classes (or typed records) so you query the database in application code instead of writing every SQL string by hand.',
+              'Examples: Prisma and Drizzle (TypeScript), Eloquent (Laravel), Active Record (Rails), Django ORM, Entity Framework, Hibernate.',
+              'You get typed models, safer parameterization (less SQL injection), migrations, and less boilerplate for everyday CRUD and relations.',
+              'Interview: “ORM turns rows into app objects and generates SQL. You still need to understand the SQL it emits.”',
+            ],
+            difficulty: 'easy',
+          },
+          {
+            id: 'sql-29',
+            question: 'Active Record vs Data Mapper - what is the difference?',
+            answer: [
+              'Active Record: the model class is the row. `user.save()`, `User.find(1)`, validations live on the same class (Rails Active Record, Laravel Eloquent, Django models).',
+              'Data Mapper: entities are plain data; a separate repository/mapper/unit-of-work loads and persists them (classic Hibernate, many Nest “repository” setups).',
+              'Prisma sits closer to a typed query client than classic Active Record - you call `prisma.user.create(...)`, not `user.save()` on a rich domain object.',
+              'Drizzle is query-builder first: tables are schema objects, and you write SQL-shaped calls. Interview: “who owns persistence - the entity, or a separate layer?”',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'sql-30',
+            question: 'What is the N+1 query problem in an ORM?',
+            answer: [
+              'You load a list (1 query), then for each row you lazily load a relation (N more queries). 50 users → 1 + 50 queries. Latency and DB load explode.',
+              'Classic cause: loops that touch `user.posts` / `order.items` after a bare `findMany` without an include/join/eager load.',
+              'Fix: eager-load in one (or a few) queries - Prisma `include` / `select`, Drizzle `with` or an explicit `join`, SQL `JOIN`, Django `select_related` / `prefetch_related`.',
+              'Interview: “spot it in logs - many identical SELECTs by foreign key. Fix with eager loading, not a faster loop.”',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'sql-31',
+            question: 'When should you drop the ORM and write raw SQL?',
+            answer: [
+              'Complex reporting: window functions, CTEs, recursive queries, niche Postgres features, or a query the ORM cannot express cleanly.',
+              'Hot paths where you already EXPLAIN’d the ORM SQL and need a hand-tuned plan, hints, or a specific index-only scan.',
+              'Bulk ETL / analytics that belong in SQL (or a warehouse), not row-by-row ORM loops in Node.',
+              'Keep CRUD and simple relations in the ORM. Use `$queryRaw` / `sql` tagged templates with bound parameters - never string-concatenate user input.',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'sql-32',
+            question: 'What ORM pitfalls should you watch for in production?',
+            answer: [
+              'Over-fetching: `SELECT *` / full models when the API needs three fields. Prefer field allowlists (`select` / column picks) so you do not leak hashes or huge JSON columns.',
+              'Hidden N+1 and chatty transactions held open across HTTP calls. Log queries in staging; set statement timeouts.',
+              'Mass assignment: binding a whole request body into `create`/`update`. Allowlist fields. Schema constraints still matter - the ORM is not a security boundary by itself.',
+              'Migrations drift: schema in code vs database out of sync. Always migrate in CI/prod the same way you do locally. Interview: “ORM speed ≠ free - measure the SQL.”',
+            ],
+            difficulty: 'hard',
+          },
+          {
+            id: 'sql-33',
+            question: 'How do Prisma and Drizzle fit the ORM landscape?',
+            answer: [
+              'Prisma: schema DSL (`schema.prisma`) → generated typed client. High-level `findMany` / `include` API. Strong DX; SQL is abstracted until you open the query log or use `$queryRaw`.',
+              'Drizzle: TypeScript schema + SQL-shaped builder (`select().from().where()`). You stay closer to joins, `RETURNING`, and EXPLAIN. Optional relational `db.query` API for Prisma-like includes.',
+              'Both parameterize queries, support migrations (Prisma Migrate / drizzle-kit), and target Postgres/MySQL/SQLite (and more).',
+              'Interview: “Prisma = client-first ORM; Drizzle = typed SQL. Pick for team SQL comfort and query control, not hype.”',
+            ],
+            difficulty: 'medium',
+          },
+        ],
+      },
     ],
   },
   {
@@ -4796,6 +4868,106 @@ export const categoryData: Category[] = [
           },
         ],
       },
+      {
+        id: 'prisma-client',
+        title: 'Client, raw SQL & performance',
+        questions: [
+          {
+            id: 'pr-17',
+            question: 'How should you create and share a PrismaClient instance?',
+            answer: [
+              'One long-lived `PrismaClient` per process. Creating a new client per request opens extra pools and can exhaust database connections.',
+              "In Next.js / hot-reload, stash it on `globalThis` in development so Fast Refresh does not spawn a new client on every edit.",
+              "```\nconst globalForPrisma = globalThis as { prisma?: PrismaClient }\nexport const prisma =\n  globalForPrisma.prisma ?? new PrismaClient()\nif (process.env.NODE_ENV !== 'production') globalForPrisma.prisma = prisma\n```",
+              'Call `prisma.$disconnect()` on graceful shutdown in scripts and workers. Interview: “singleton client, pool sized for the host.”',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'pr-18',
+            question: 'How do you use $queryRaw and $executeRaw safely?',
+            answer: [
+              'Tagged templates bind parameters: ```\nconst rows = await prisma.$queryRaw`SELECT id, email FROM users WHERE id = ${id}`\n``` Prisma sends `id` as a parameter, not concatenated SQL.',
+              '`Prisma.sql` / `Prisma.join` help build dynamic `IN (...)` lists without string building. Prefer the typed client when a normal query can do the job.',
+              '`$queryRawUnsafe` / `$executeRawUnsafe` take a plain string - only for trusted, static SQL. Never interpolate `req.query` into them.',
+              'Type the result yourself (`$queryRaw<UserRow[]>`). Migrations and the schema may still drift from ad-hoc SQL - keep constraints in the database.',
+            ],
+            difficulty: 'hard',
+          },
+          {
+            id: 'pr-19',
+            question: 'How do you avoid N+1 and over-fetching with Prisma?',
+            answer: [
+              'Load relations in the same call: `include` or nested `select`, not a `findMany` then a loop of `prisma.post.findMany({ where: { authorId } })`.',
+              'Use `select` to return only fields the API needs. Never `include` everything and strip secrets in the controller as your only defense.',
+              '`prisma.$transaction([...])` with parallel reads can help, but one `include` is usually clearer than fan-out queries.',
+              'Turn on query logging (`log: ["query"]`) in staging and watch for repeated identical SELECTs. Interview: “include once; select narrowly.”',
+            ],
+            difficulty: 'hard',
+          },
+          {
+            id: 'pr-20',
+            question: 'How do cursor pagination and take/skip differ in Prisma?',
+            answer: [
+              '`skip` + `take` is OFFSET/LIMIT. Fine for small pages; large offsets force the DB to walk and discard rows - gets slower as you page deeper.',
+              "Cursor style: ```\nprisma.post.findMany({\n  take: 20,\n  cursor: { id: lastId },\n  skip: 1,\n  orderBy: { id: 'asc' },\n})\n``` resumes after a known unique key.",
+              'Stable `orderBy` (usually the unique cursor field) is required. Changing sort mid-pagination breaks continuity.',
+              'Prefer cursors for infinite scroll and large tables; keep skip/take for admin UIs with tiny offsets.',
+            ],
+            difficulty: 'medium',
+          },
+        ],
+      },
+      {
+        id: 'prisma-schema',
+        title: 'Schema details',
+        questions: [
+          {
+            id: 'pr-21',
+            question: 'How do enums, defaults, and @map work in schema.prisma?',
+            answer: [
+              "```\nenum Role { USER ADMIN }\nmodel User {\n  id        Int      @id @default(autoincrement())\n  role      Role     @default(USER)\n  createdAt DateTime @default(now())\n  email     String   @unique @map(\"email_address\")\n  @@map(\"users\")\n}\n```",
+              '`@default` sets DB/client defaults (`now()`, `uuid()`, `autoincrement()`, enum values). `@updatedAt` auto-touches a DateTime on update.',
+              '`@map` / `@@map` rename columns/tables in the database while keeping TypeScript names camelCase in the client.',
+              'After schema edits: migrate (or `db push` locally) and `prisma generate` so the client matches.',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'pr-22',
+            question: 'How do you model one-to-many, many-to-many, and optional relations?',
+            answer: [
+              'One-to-many: parent has `posts Post[]`; child has `author User @relation(fields: [authorId], references: [id])` plus `authorId Int`.',
+              'Optional: `authorId Int?` and `author User?` - the foreign key can be null. Required relations omit `?`.',
+              'Implicit many-to-many: both sides list each other as arrays (`posts Post[]` / `categories Category[]`) and Prisma creates a join table.',
+              'Explicit many-to-many: a join model with two foreign keys when you need extra columns on the link (e.g. `assignedAt`). Interview: “FK on the many side; join table for M:N.”',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'pr-23',
+            question: 'How do onDelete / onUpdate and indexes show up in the schema?',
+            answer: [
+              "`author User @relation(..., onDelete: Cascade)` deletes children when the parent goes. `Restrict` / `NoAction` blocks the parent delete. `SetNull` needs an optional FK.",
+              'These map to SQL foreign-key actions. Wrong choice either orphans rows or surprises you with cascading wipes - pick deliberately.',
+              "```\n@@index([authorId, createdAt])\n@@unique([tenantId, slug])\n``` add secondary indexes and composite uniques the query planner can use.",
+              '`@unique` on one field enables `findUnique`. Composite `@@unique` enables a compound `findUnique` where clause.',
+            ],
+            difficulty: 'hard',
+          },
+          {
+            id: 'pr-24',
+            question: 'What are Prisma middleware and client extensions used for?',
+            answer: [
+              'Legacy middleware (`$use`) wraps every query: logging, soft-delete filters, multi-tenant `where` injection. Prefer client extensions on new code.',
+              "Extensions add typed methods or query hooks: ```\nconst prisma = new PrismaClient().$extends({\n  query: {\n    user: {\n      async findMany({ args, query }) {\n        args.where = { ...args.where, deletedAt: null }\n        return query(args)\n      },\n    },\n  },\n})\n```",
+              'Soft delete pattern: store `deletedAt`, default-filter it in an extension, and use a dedicated method for hard deletes/admin restores.',
+              'Keep extensions thin - heavy business rules belong in a service layer, not hidden on every `findMany`.',
+            ],
+            difficulty: 'hard',
+          },
+        ],
+      },
     ],
   },
   {
@@ -5001,6 +5173,106 @@ export const categoryData: Category[] = [
               'Same rule as any SQL transaction: don’t do slow external HTTP inside it.',
             ],
             difficulty: 'medium',
+          },
+        ],
+      },
+      {
+        id: 'drizzle-schema',
+        title: 'Schema, relations & kit',
+        questions: [
+          {
+            id: 'dr-17',
+            question: 'How do foreign keys and indexes look in a Drizzle table?',
+            answer: [
+              "```\nexport const posts = pgTable('posts', {\n  id: serial('id').primaryKey(),\n  authorId: integer('author_id')\n    .notNull()\n    .references(() => users.id, { onDelete: 'cascade' }),\n  title: text('title').notNull(),\n}, (t) => ({\n  authorIdx: index('posts_author_idx').on(t.authorId),\n}))\n```",
+              '`.references(() => users.id)` is the FK. `onDelete: "cascade" | "restrict" | "set null"` maps to SQL actions.',
+              'Extra indexes and composites go in the table callback (`index`, `uniqueIndex`). Unique columns also use `.unique()` on the column.',
+              'Interview: “schema is TypeScript - columns, FKs, and indexes live next to the table definition.”',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'dr-18',
+            question: 'How do you define relations for db.query?',
+            answer: [
+              "```\nexport const usersRelations = relations(users, ({ many }) => ({\n  posts: many(posts),\n}))\nexport const postsRelations = relations(posts, ({ one }) => ({\n  author: one(users, {\n    fields: [posts.authorId],\n    references: [users.id],\n  }),\n}))\n```",
+              '`many` / `one` describe the graph for the relational query API. They do not replace SQL foreign keys - still declare `.references()` on the column.',
+              "Then: ```\nawait db.query.users.findMany({\n  with: { posts: true },\n})\n``` nested reads without hand-writing joins.",
+              'Pass `schema` into `drizzle(client, { schema })` or `with:` will not type-check. Interview: “relations() is for nested reads; FK is for the database.”',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'dr-19',
+            question: 'drizzle-kit generate vs push vs migrate - when each?',
+            answer: [
+              '`drizzle-kit generate` diffs your TypeScript schema and writes SQL migration files under `drizzle/` (or your configured folder). Review those files in PRs.',
+              '`drizzle-kit migrate` (or your migrator) applies pending SQL files - use this path for shared and production databases.',
+              '`drizzle-kit push` applies the schema directly with no migration history. Fine for solo prototypes; risky when others or prod depend on the DB.',
+              'Same rule as Prisma: versioned migrations once more than one environment cares about the schema.',
+            ],
+            difficulty: 'medium',
+          },
+          {
+            id: 'dr-20',
+            question: 'How do you infer TypeScript types from a Drizzle table?',
+            answer: [
+              '`type User = typeof users.$inferSelect` is the row shape returned from selects. `typeof users.$inferInsert` is what `.values()` accepts (optional defaults omitted).',
+              'Use those types in services and API DTOs instead of hand-duplicating interfaces that drift from the schema.',
+              'Partial updates often use `Partial<typeof users.$inferInsert>` or pick helpers when only a few columns are writable.',
+              'Interview: “schema is the source of truth - infer select/insert types from the table object.”',
+            ],
+            difficulty: 'easy',
+          },
+        ],
+      },
+      {
+        id: 'drizzle-advanced',
+        title: 'Raw SQL, prepared & performance',
+        questions: [
+          {
+            id: 'dr-21',
+            question: 'How do you use the sql template and raw queries in Drizzle?',
+            answer: [
+              "Tagged ```\nsql`...`\n``` embeds values as parameters: ```\n.where(sql`${users.age} > ${minAge}`)\n``` or fragments inside `set` / `select`.",
+              "```\nimport { sql } from 'drizzle-orm'\nawait db.execute(sql`SELECT id FROM users WHERE email = ${email}`)\n``` for full statements the builder cannot express cleanly.",
+              'Never build SQL with string concatenation of user input. The `sql` tag is the safe path - same idea as Prisma `$queryRaw`.',
+              'Use raw SQL for CTEs, window functions, and dialect features; keep ordinary CRUD in the query builder.',
+            ],
+            difficulty: 'hard',
+          },
+          {
+            id: 'dr-22',
+            question: 'What are prepared statements in Drizzle, and when do they help?',
+            answer: [
+              "```\nconst getUser = db\n  .select()\n  .from(users)\n  .where(eq(users.id, sql.placeholder('id')))\n  .prepare('get_user_by_id')\nawait getUser.execute({ id: 1 })\n```",
+              'The SQL is prepared once; later executes send only bind values. Helps hot paths that run the same shape thousands of times per process.',
+              'Not every driver/runtime benefits equally - measure. Wrong placeholders or reused names across different SQL shapes cause confusion.',
+              'Interview: “same query text, many executions - prepare; one-off admin queries - don’t bother.”',
+            ],
+            difficulty: 'hard',
+          },
+          {
+            id: 'dr-23',
+            question: 'How do you avoid N+1 with Drizzle relational queries vs joins?',
+            answer: [
+              '`db.query.users.findMany({ with: { posts: true } })` should load the graph in a controlled way - check the emitted SQL so it is not secretly 1+N.',
+              'For list pages that need flat rows or aggregates, prefer an explicit `leftJoin` / `innerJoin` and pick columns - you control one SQL statement.',
+              'Never `findMany` users then `for (const u of users) await db.select().from(posts).where(eq(posts.authorId, u.id))` in a request handler.',
+              'Log SQL in development. Interview: “with/join once; never await per row.”',
+            ],
+            difficulty: 'hard',
+          },
+          {
+            id: 'dr-24',
+            question: 'How do subqueries and EXISTS look in Drizzle?',
+            answer: [
+              "```\nconst lastOrder = db\n  .select({ userId: orders.userId, maxId: max(orders.id) })\n  .from(orders)\n  .groupBy(orders.userId)\n  .as('last_order')\n\nawait db\n  .select()\n  .from(users)\n  .innerJoin(lastOrder, eq(users.id, lastOrder.userId))\n```",
+              '`.as("alias")` turns a select into a subquery you can join. Useful for “latest row per parent” without loading everything into Node.',
+              '`exists(db.select().from(orders).where(eq(orders.userId, users.id)))` filters parents that have at least one child - often cheaper than joining then DISTINCT.',
+              'Same SQL ideas as a handwritten subquery; Drizzle just keeps column types attached.',
+            ],
+            difficulty: 'hard',
           },
         ],
       },
